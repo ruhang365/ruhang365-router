@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import importlib.util
 import json
 import os
@@ -116,10 +116,12 @@ class DiscoveryIntentTests(unittest.TestCase):
 
     def test_discovers_current_creator_industry_workflow_without_copying_rhzl_content(self):
         query = "我准备转行做自媒体，先用一小时吃透这个行业"
+        scenario = json.loads((REPO_ROOT / "content/scenarios/creator-ip-industry-cognition.json").read_text())
+        stale_after = datetime.fromisoformat(scenario["governance"]["stale_after"]).replace(tzinfo=timezone.utc)
         with mock.patch("guidance.datetime") as clock:
-            clock.now.return_value = datetime(2026, 11, 12, tzinfo=timezone.utc)
+            clock.now.return_value = stale_after
             scenarios = router.discovery_scenarios(query)
-            clock.now.return_value = datetime(2026, 11, 13, tzinfo=timezone.utc)
+            clock.now.return_value = stale_after + timedelta(days=1)
             expired = router.discovery_scenarios(query)
 
         self.assertNotIn("creator-ip-industry-cognition", [item["id"] for item in expired["items"]])

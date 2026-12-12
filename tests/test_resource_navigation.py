@@ -132,7 +132,7 @@ class ResourceNavigationTests(unittest.TestCase):
         self.assertEqual(detail["structured"], {})
 
     def test_original_detail_identity_version_hash_validation_remains_fail_closed(self):
-        item = next(x for x in self.catalog["items"] if x["type"] == "workflow")
+        item = next(x for x in self.catalog["items"] if x["type"] == "workflow" and matcher.current_item(x))
         for key in ("id", "version", "contentHash"):
             payload = {"id": item["id"], "version": item["version"], "contentHash": item["content_hash"], "body": "body"}
             payload[key] = "wrong"
