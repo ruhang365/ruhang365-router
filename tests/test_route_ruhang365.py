@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import importlib.util
 import json
 import os
@@ -114,10 +115,14 @@ class DiscoveryIntentTests(unittest.TestCase):
         self.assertEqual(scenarios["items"][0]["nextIntent"], "writing")
 
     def test_discovers_current_creator_industry_workflow_without_copying_rhzl_content(self):
-        scenarios = router.discovery_scenarios(
-            "我准备转行做自媒体，先用一小时吃透这个行业"
-        )
+        query = "我准备转行做自媒体，先用一小时吃透这个行业"
+        with mock.patch("guidance.datetime") as clock:
+            clock.now.return_value = datetime(2026, 11, 12, tzinfo=timezone.utc)
+            scenarios = router.discovery_scenarios(query)
+            clock.now.return_value = datetime(2026, 11, 13, tzinfo=timezone.utc)
+            expired = router.discovery_scenarios(query)
 
+        self.assertNotIn("creator-ip-industry-cognition", [item["id"] for item in expired["items"]])
         self.assertEqual(
             scenarios["recommendedScenarioId"],
             "creator-ip-industry-cognition",
