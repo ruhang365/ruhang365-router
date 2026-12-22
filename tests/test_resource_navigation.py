@@ -7,7 +7,7 @@ from contextlib import redirect_stdout
 import unittest
 from unittest import mock
 
-from test_route_ruhang365 import router, arguments
+from test_route_ruhang365 import router, arguments, use_guidance_update_date
 from test_community_catalog import load_matcher, valid_assets, common_asset
 
 matcher = load_matcher()
@@ -57,6 +57,7 @@ class ResourceNavigationTests(unittest.TestCase):
         self.assertIn("action", structured["nodes"][0])
 
     def test_legacy_profile_remains_available_but_guide_does_not_search_answer_labels(self):
+        use_guidance_update_date(self, self.catalog)
         profile = router.guidance_matching_profile(self.catalog, "work-growth",
             {"purpose": "improve", "role": "product"}, "用户访谈")
         self.assertEqual(profile["query"], "improve 比较一个现有工作怎么改进 product 产品经理 / 产品运营 用户访谈")
