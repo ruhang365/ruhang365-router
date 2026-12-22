@@ -10,8 +10,9 @@ import sys
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
+from urllib.parse import urlsplit
 
-from test_route_ruhang365 import router, arguments, ROUTER_SCRIPT
+from test_route_ruhang365 import router, arguments, ROUTER_SCRIPT, use_guidance_update_date
 from guide_recommendations import (CONDITION_CHOICES, parse_conditions,
     refine_recommendations, condition_notes, recommended_links, search_guide_resources,
     allowed_guide_items, linked_guide_matches)
@@ -23,6 +24,9 @@ class GuideConditionTests(unittest.TestCase):
         cls.catalog = router.load_catalog(router.FULL_CATALOG_PATH)
         cls.items = cls.catalog["items"]
         cls.allowed = {item["id"] for item in cls.items}
+
+    def setUp(self):
+        use_guidance_update_date(self, self.catalog)
 
     def run_guide(self, audience="work-growth", answers=None, **overrides):
         values = {"query": "", "guide": audience, "catalog": router.FULL_CATALOG_PATH,
@@ -128,9 +132,20 @@ class GuideConditionTests(unittest.TestCase):
         stream = io.StringIO()
         with redirect_stdout(stream):
             router.print_guidance_markdown(result)
-        self.assertIn("你的条件", stream.getvalue())
-        self.assertIn("zhaopin.jd.com", stream.getvalue())
-        self.assertIn("不证明", stream.getvalue())
+        markdown = stream.getvalue()
+        self.assertIn("你的条件", markdown)
+        self.assertIn("不证明", markdown)
+        product = next(item for item in self.items if item["id"] == "r365.resource.career-ai-product")
+        signals = product["guidance"]["direction"]["signals"]
+        sources = [source for signal in signals for source in signal.get("additionalSources", [])]
+        self.assertTrue(sources, "AI 产品方向应至少有一个补充来源")
+        for source in sources:
+            url = source["sourceUrl"]
+            with self.subTest(url=url):
+                parsed = urlsplit(url)
+                self.assertIn(parsed.scheme, ("http", "https"))
+                self.assertRegex(parsed.hostname or "", r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+                self.assertIn(f"[{source['sourceLabel']}]({url})", markdown)
 
     def test_direct_workflow_and_prompt_have_no_career_guidance(self):
         for kind in ("workflow", "prompt"):

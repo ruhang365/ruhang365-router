@@ -30,6 +30,14 @@ def load_router_module():
 router = load_router_module()
 
 
+def use_guidance_update_date(test, catalog):
+    """Exercise guidance as of its latest update, even on an expired snapshot."""
+    updated = max(item["governance"]["updated_at"] for item in catalog["items"] if item.get("guidance"))
+    clock = mock.patch("guidance.datetime")
+    test.addCleanup(clock.stop)
+    clock.start().now.return_value = datetime.fromisoformat(updated).replace(tzinfo=timezone.utc)
+
+
 def arguments(**overrides):
     values = {
         "query": "我不知道 AI 能为自己的小店做什么",
